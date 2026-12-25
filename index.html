@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Explore the organization and equipment of the Roman army in an interactive 3D atlas.">
+<title>Castra | Roman Army Atlas</title>
+<link rel="stylesheet" href="style.css?v=grove34">
+<link rel="icon" href="data:,">
+<script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
+<link rel="modulepreload" href="./vendor/three.core.js">
+<link rel="modulepreload" href="./vendor/three.module.js">
+<link rel="modulepreload" href="./vendor/GLTFLoader.js">
+<link rel="modulepreload" href="./app.js?v=camp35b">
+<script>
+// Give the current exhibit a head start while the module graph loads.
+{
+  const query=new URLSearchParams(location.search);
+  const scan=query.has('scan'),outdoors=!scan&&query.get('view')==='meadow';
+  function hint(path,script=false){
+    const link=document.createElement('link');
+    link.href='./'+path;
+    link.rel=script?'modulepreload':'preload';
+    if(!script){link.as='fetch';link.crossOrigin='anonymous';}
+    document.head.appendChild(link);
+  }
+  hint('assets/materials/'+(outdoors?'field':'studio')+'.hdr');
+  if(!scan){
+    hint('models.js?v=camp31',true);
+    hint('legionary.js?v=camp35',true);
+    if(outdoors)hint('camp.js?v=camp35',true);
+    for(const file of ['miles.glb','legionary-portrait.glb','wool.glb','hilt.glb'])hint('assets/'+file);
+    if(outdoors)hint('assets/scanned-portrait.glb?v=life21');
+  }
+}
+</script>
+</head>
+<body>
+<header class="masthead">
+  <a class="brand" href="#" aria-label="Castra home"><span class="seal" aria-hidden="true">C</span><span>CASTRA<small>ROMAN ARMY ATLAS</small></span></a>
+  <nav aria-label="Exhibits"><button id="army-mode" aria-pressed="true">Army explorer</button><button id="camp-mode" aria-pressed="false">Roman camp</button><button id="scan-index" aria-haspopup="dialog">Artifact scans</button></nav>
+  <button id="sources" class="quiet">Field notes ↗</button>
+</header>
+<main>
+  <section id="stage" aria-label="Interactive 3D reconstruction">
+    <div id="world"></div><p id="loading" role="status">Loading the 3D exhibit…</p>
+    <div class="scene-heading"><p id="era" class="eyebrow"></p><h1 id="title"></h1><p id="subtitle"></p></div>
+    <div id="markers"></div><button id="labels" class="annotation-toggle" type="button" aria-pressed="true" aria-controls="markers" hidden>Labels</button>
+    <div id="daylight" hidden><label for="sun-time">Time of day <output id="solar-clock" for="sun-time">3:00 PM</output></label><input id="sun-time" type="range" min="0" max="1435" step="5" value="900" aria-label="Camp solar time"><div class="sky-actions"><button data-hour="12">Noon</button><button data-hour="sunset">Sunset</button><button data-hour="22">Night</button><button id="sky-view" aria-pressed="false">Sky view</button></div></div>
+    <section id="street-nav" hidden aria-label="Tent street walk"><div><strong id="street-stop" aria-live="polite"></strong><em id="street-latin" lang="la"></em></div><div class="street-buttons"><button id="street-prev" aria-label="Previous stop">←</button><button id="street-next"></button></div></section>
+    <div id="object-switch" hidden aria-label="Equipment comparison"><button id="replica" aria-pressed="true">Reconstruction</button><button id="artifact" aria-pressed="false">Artifact scan</button></div>
+    <div class="view-tools" aria-label="Camera controls">
+      <button id="zoom-in" aria-label="Zoom in" title="Zoom in">+</button><button id="zoom-out" aria-label="Zoom out" title="Zoom out">−</button><button id="portrait" aria-label="Portrait close-up" aria-pressed="false" title="Portrait close-up" hidden>◎</button><button id="overhead" aria-label="Overhead view" title="Overhead view">⌗</button><button id="reset" aria-label="Reset camera" title="Reset camera">↺</button>
+    </div>
+    <div class="stage-footer"><span><i></i> <span id="status">LIVE 3D</span></span><span id="camera-hint">Drag to orbit · Right-drag to pan · Scroll to zoom</span><select id="season" aria-label="Camp season" hidden><option value="meadow">Summer meadow</option><option value="winter">Winter snow</option></select><button id="walk" aria-pressed="false" hidden>Walk tent street</button><button id="motion" aria-pressed="false">Pause motion</button></div>
+    <p id="error" hidden>3D could not start. Enable WebGL in your browser to explore the models. The exhibit notes are still available.</p>
+  </section>
+  <aside aria-label="Exhibit guide">
+    <p class="eyebrow" id="guide-heading">THE FIELD GUIDE</p>
+    <div id="armor-choice" hidden><label for="wear-armor">Armor comparison</label><select id="wear-armor"><option value="mail">Mail · Caesar’s era</option><option value="segmented">Segmented · early imperial</option></select></div>
+    <div id="guide"></div>
+    <article class="fact" aria-live="polite"><p class="eyebrow" id="fact-type"></p><h2 id="fact-title"></h2><p id="fact-copy"></p><div id="fit-views" hidden aria-label="Inspect the legionary"><button data-fit="shield">Behind the shield</button><button data-fit="belt">Sword belt</button><button data-fit="rear">Rear view</button></div><button id="next" hidden></button><p id="scan-credit" hidden></p></article>
+  </aside>
+</main>
+<dialog id="scan-list" aria-labelledby="scans-title"><form method="dialog"><button aria-label="Close artifact scans">×</button></form><h2 id="scans-title">Artifact scans</h2><div id="scan-links"></div></dialog>
+<dialog id="notes"><form method="dialog"><button aria-label="Close field notes">×</button></form><p class="eyebrow">FIELD NOTES</p><h2>Reading the reconstruction</h2><p>The troop counts and spacing give you a model to explore. Strength varied between legions and over the course of a campaign. The 4–3–3 arrangement illustrates a three-line deployment.</p><p>The same late Republican equipment models are used across the army views. The camp clock shows illustrative local solar time at 47° north. The sunset preset frames the low sun before it passes behind the hills. The camp is an illustrative fortified marching camp with cardinal directions assigned for orientation. Roman camps were adapted to the terrain. At Alesia in 52 BC, Caesar describes a siege perimeter with multiple ditches, a parapet, and towers. The atlas depicts a marching camp. The roofed lookouts and stakes in its ditch are illustrative details.</p><ul><li><a href="https://www.thelatinlibrary.com/caesar/gall7.shtml" target="_blank" rel="noopener">Caesar, <em>Gallic War</em> 7.72–73 · the siege of Alesia</a></li><li><a href="https://adfonteslibrary.org/work-caesar-gallic-war" target="_blank" rel="noopener">Caesar, <em>Gallic War</em> 1.24 and 2.24–26</a></li><li><a href="https://penelope.uchicago.edu/Thayer/E/Roman/Texts/Polybius/6%2A.html" target="_blank" rel="noopener">Polybius, <em>Histories</em> 6.21–24, 27–37</a></li><li><a href="https://www.nam-sism.org/Articoli/Articoli%202025/NAM%2022%20articoli/NAM%20N.22.7%20The%20republican%20legionary%20cohort%20once%20again%20tactical%20reform.pdf" target="_blank" rel="noopener">Gabriele Brusa, “The Republican Legionary Cohort Once Again”</a></li></ul><p>The field portrait, tunic sleeves and skirt, and displayed sword are adapted from <a href="https://sketchfab.com/3d-models/61cd5cae148042c38048bff2bd206af3">Roman Soldier T Pose</a> by Andy Woodhead under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. The carrying arms are adapted from his <a href="https://sketchfab.com/3d-models/5c29ca5803ad475eaaae12714e8f1dab">posed Roman soldier</a> under the same license. These parts were extracted, resized and optimized for the atlas. The legionary portrait adapts the <a href="https://mint.gg/free-3d-models/latin-american-man-head">Mint head model</a> (CC0) to the helmet and collar. Other soldiers use the <a href="https://github.com/keijiro/InfiniteScan">Infinite head scan by Lee Perry-Smith</a>, fitted to the helmet with reconstructed eyes and animated eyelids. Geometry and surface maps are used under <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>. Scan distribution credits include Morgan McGuire, Guedis Cardenas and Keijiro Takahashi. The portrait uses the original 4K photograph on supported devices. Standing movement adapted from <a href="https://www.ianxmason.com/100style/" target="_blank" rel="noopener">The 100STYLE Dataset – Ian Mason</a> under <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. The Neutral_ID recording was trimmed, resampled, looped and fitted to the spine, neck and head. The featured legionary combines the <a href="https://github.com/makehumancommunity/makehuman/tree/master/makehuman/data/rigs">MakeHuman default skeleton and skin weights</a> with the HM08 mesh and adult male and muscle targets credited to Manuel Bastioni and the MakeHuman team (CC0). His pose, equipment attachments and tunic fit were built for this exhibit. Camp figures share the legionary’s body rig. Workers use Mint’s <a href="https://mint.gg/free-3d-models/young-man-head">Young Man</a> and <a href="https://mint.gg/free-3d-models/bearded-man-head">Bearded Man</a> portraits (CC0). Formation figures and skin maps use the CharacterCreator export of MakeHuman assets. The remaining reconstructed equipment uses original exhibit meshes.</p><ul><li><a href="https://www.makehumancommunity.org/mpfb/faq/build_other_chargen.html" target="_blank" rel="noopener">MakeHuman asset license</a></li><li><a href="https://github.com/kblood/CharacterCreator/blob/master/LICENSE-NOTES.md" target="_blank" rel="noopener">CharacterCreator asset, motion, and export credits</a></li><li><a href="https://grab3d.com/models/anatomy/human-head/" target="_blank" rel="noopener">Grab3D Human Head · CC0</a></li><li><a href="https://polyhaven.com/" target="_blank" rel="noopener">Poly Haven CC0 photographic materials, cloud panorama, HDR lighting, meadow grass, shrub, mossy rocks, fir sprays and small tree</a></li></ul></dialog>
+<script type="module" src="app.js?v=camp35b"></script>
+</body>
+</html>
